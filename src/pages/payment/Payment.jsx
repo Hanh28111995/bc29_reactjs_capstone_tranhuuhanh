@@ -93,6 +93,7 @@ export default function Payment() {
   const [appliedCode, setAppliedCode] = useState(null);
   const [discount, setDiscount] = useState(0);
   const [couponLoading, setCouponLoading] = useState(false);
+  const [couponDropdownOpen, setCouponDropdownOpen] = useState(false);
   const bookingFlowRef = useRef(false);
 
   const couponRole = userState.userInfor?.user_inf?.role;
@@ -115,17 +116,15 @@ export default function Payment() {
   const couponItems = Array.isArray(userCoupons)
     ? userCoupons
     : userCoupons?.coupons ?? userCoupons?.data ?? [];
-  const couponSuggestions = couponInput.trim()
-    ? (Array.isArray(couponItems) ? couponItems : [])
-        .filter(
-          (coupon) =>
-            coupon?.code &&
-            String(coupon.code)
-              .toLowerCase()
-              .includes(couponInput.trim().toLowerCase()),
-        )
-        .map((coupon) => ({ value: String(coupon.code) }))
-    : [];
+  const couponSuggestions = (Array.isArray(couponItems) ? couponItems : [])
+    .filter(
+      (coupon) =>
+        coupon?.code &&
+        String(coupon.code)
+          .toLowerCase()
+          .includes(couponInput.trim().toLowerCase()),
+    )
+    .map((coupon) => ({ value: String(coupon.code) }));
 
   const subtotal =
     bookingData?.reduce((total, el) => total + (el.price || 0), 0) || 0;
@@ -548,8 +547,17 @@ export default function Payment() {
                   style={{ width: "100%" }}
                   options={couponSuggestions}
                   value={couponInput}
-                  onChange={setCouponInput}
-                  onSelect={setCouponInput}
+                  open={couponDropdownOpen && couponSuggestions.length > 0}
+                  onFocus={() => setCouponDropdownOpen(true)}
+                  onBlur={() => setCouponDropdownOpen(false)}
+                  onChange={(value) => {
+                    setCouponInput(value);
+                    setCouponDropdownOpen(true);
+                  }}
+                  onSelect={(value) => {
+                    setCouponInput(value);
+                    setCouponDropdownOpen(false);
+                  }}
                 >
                   <Input
                     prefix={<GiftOutlined />}
