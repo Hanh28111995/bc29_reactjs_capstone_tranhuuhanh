@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
@@ -12,6 +12,7 @@ import {
   Modal,
   notification,
   Input,
+  AutoComplete,
 } from "antd";
 
 import {
@@ -32,7 +33,7 @@ import {
   fetchTicketBookingAPI,
 } from "services/ticket";
 
-import { fetchValidateCouponAPI } from "services/coupon";
+import { fetchCouponListAPI, fetchValidateCouponAPI } from "services/coupon";
 
 import {
   fetchNotificationAPI,
@@ -41,7 +42,7 @@ import {
 
 import { setNotificationsAction } from "store/actions/user.action";
 
-import { useAsyncMutation } from "hooks/useAsync";
+import { useAsync, useAsyncMutation } from "hooks/useAsync";
 
 import "./index.scss";
 
@@ -93,6 +94,38 @@ export default function Payment() {
   const [discount, setDiscount] = useState(0);
   const [couponLoading, setCouponLoading] = useState(false);
   const bookingFlowRef = useRef(false);
+
+  const couponRole = userState.userInfor?.user_inf?.role;
+  const {
+    data: userCoupons,
+    isError: isCouponListError,
+  } = useAsync({
+    queryKey: ["payment-coupon-list", couponRole],
+    service: () => fetchCouponListAPI(couponRole),
+    condition: !!couponRole,
+    trackLoading: false,
+  });
+
+  useEffect(() => {
+    if (isCouponListError) {
+      notification.error({ message: t("payment.couponListFailed") });
+    }
+  }, [isCouponListError, t]);
+
+  const couponItems = Array.isArray(userCoupons)
+    ? userCoupons
+    : userCoupons?.coupons ?? userCoupons?.data ?? [];
+  const couponSuggestions = couponInput.trim()
+    ? (Array.isArray(couponItems) ? couponItems : [])
+        .filter(
+          (coupon) =>
+            coupon?.code &&
+            String(coupon.code)
+              .toLowerCase()
+              .includes(couponInput.trim().toLowerCase()),
+        )
+        .map((coupon) => ({ value: String(coupon.code) }))
+    : [];
 
   const subtotal =
     bookingData?.reduce((total, el) => total + (el.price || 0), 0) || 0;
@@ -511,13 +544,19 @@ export default function Payment() {
           <div className="coupon-section">
             {!appliedCode ? (
               <Space.Compact style={{ width: "100%" }}>
-                <Input
-                  prefix={<GiftOutlined />}
-                  placeholder={t("payment.couponPlaceholder")}
+                <AutoComplete
+                  style={{ width: "100%" }}
+                  options={couponSuggestions}
                   value={couponInput}
-                  onChange={(e) => setCouponInput(e.target.value)}
-                  onPressEnter={handleApplyCoupon}
-                />
+                  onChange={setCouponInput}
+                  onSelect={setCouponInput}
+                >
+                  <Input
+                    prefix={<GiftOutlined />}
+                    placeholder={t("payment.couponPlaceholder")}
+                    onPressEnter={handleApplyCoupon}
+                  />
+                </AutoComplete>
                 <Button
                   type="primary"
                   onClick={handleApplyCoupon}

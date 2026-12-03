@@ -126,6 +126,7 @@
     "couponApplied": "Áp dụng mã thành công",
     "couponDiscount": "Bạn được giảm {{amount}} VNĐ",
     "couponInvalid": "Mã giảm giá không hợp lệ",
+    "couponListFailed": "Không thể tải danh sách mã giảm giá",
     "checkCoupon": "Vui lòng kiểm tra lại mã",
     "confirmReservation": "Xác nhận đặt vé?",
     "reservationInstructions": "Vé sẽ được giữ chỗ, bạn thanh toán tại quầy khi đến rạp.",

@@ -126,6 +126,7 @@
     "couponApplied": "Discount code applied",
     "couponDiscount": "You saved VND {{amount}}",
     "couponInvalid": "Invalid discount code",
+    "couponListFailed": "Unable to load discount codes",
     "checkCoupon": "Please check the code and try again.",
     "confirmReservation": "Confirm reservation?",
     "reservationInstructions": "Your seats will be reserved. Pay at the cinema when you arrive.",

@@ -9,6 +9,13 @@ const fetchValidateCouponAPI = (role, code, subtotal) => {
   });
 };
 
+const fetchCouponListAPI = (role) => {
+  return request({
+    url: `/${role}/coupon/list`,
+    method: "GET",    
+  });
+};
+
 // ---------- Admin ----------
 const fetchAllCouponsAPI = () => {
   return request({
@@ -54,4 +61,5 @@ export {
   fetchUpdateCouponAPI,
   fetchReactivateCouponAPI,
   fetchDeleteCouponAPI,
+  fetchCouponListAPI,
 };
