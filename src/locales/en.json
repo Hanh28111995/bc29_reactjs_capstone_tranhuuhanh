@@ -133,6 +133,7 @@
     "confirm": "Confirm",
     "cancel": "Cancel",
     "chooseMethod": "Please select a payment method!",
+    "popupBlocked": "Your browser blocked the payment popup. Allow popups and try again.",
     "success": "Success",
     "bookingSuccess": "Booking successful!",
     "unknownSystemError": "Unknown system error",

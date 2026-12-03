@@ -133,6 +133,7 @@
     "confirm": "Xác nhận",
     "cancel": "Hủy",
     "chooseMethod": "Vui lòng chọn phương thức thanh toán!",
+    "popupBlocked": "Trình duyệt đã chặn cửa sổ thanh toán. Vui lòng cho phép popup rồi thử lại.",
     "success": "Thành công",
     "bookingSuccess": "Đặt vé thành công!",
     "unknownSystemError": "Lỗi không xác định từ hệ thống",

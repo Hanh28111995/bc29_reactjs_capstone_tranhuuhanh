@@ -250,12 +250,35 @@ export default function Payment() {
       },
 
       onOk() {
-        return processBooking();
+        const paymentPopup = window.open(
+          "about:blank",
+          "_blank",
+          "popup=yes,width=700,height=800,resizable=yes,scrollbars=yes",
+        );
+
+        if (!paymentPopup) {
+          bookingFlowRef.current = false;
+          notification.error({ message: t("payment.popupBlocked") });
+          return;
+        }
+
+        return processBooking(paymentPopup);
       },
     });
   };
 
-  const processBooking = async () => {
+  const processBooking = async (paymentPopup) => {
+    let popupRedirected = false;
+    const redirectPopup = (url, paymentState) => {
+      paymentPopup.sessionStorage.setItem(
+        "paymentResultState",
+        JSON.stringify(paymentState),
+      );
+      paymentPopup.opener = null;
+      paymentPopup.location.href = new URL(url, window.location.origin).href;
+      popupRedirected = true;
+    };
+
     try {
       const payload = {
         user_id: userState.userInfor?.user_inf?.id,
@@ -321,29 +344,21 @@ export default function Payment() {
       }
 
       if (!ticket) {
+        paymentPopup.close();
         return;
       }
 
       const keyword = ticket.paymentMethod?.toLowerCase();
+      const paymentState = {
+        payUrl: null,
+        booking: ticket,
+        method: ticket.paymentMethod,
+      };
 
       if (keyword === "cash") {
         await fetchCreateCashPayment(ticket);
-
-        setTimeout(() => {
-          const paymentState = {
-            payUrl: null,
-            booking: ticket,
-            method: ticket.paymentMethod,
-          };
-          sessionStorage.setItem(
-            "paymentResultState",
-            JSON.stringify(paymentState),
-          );
-
-          const targetUrl = `/payment-result?status=success&method=cash&ticketId=${ticket._id}`;
-
-          window.open(targetUrl, "_blank");
-        }, 2000);
+        const targetUrl = `/payment-result?status=success&method=cash&ticketId=${ticket._id}`;
+        redirectPopup(targetUrl, paymentState);
       }
 
       if (keyword === "momo") {
@@ -361,11 +376,12 @@ export default function Payment() {
                 getCode?.data?.message ||
                 "Không lấy được đường dẫn thanh toán MoMo",
             });
+            paymentPopup.close();
             return;
           }
 
           notification.success({ message: t("payment.redirectingMomo") });
-          window.location.href = payUrl;
+          redirectPopup(payUrl, { ...paymentState, payUrl });
         } catch (momoErr) {
           console.error("Lỗi tạo thanh toán MoMo:", momoErr);
           notification.error({
@@ -375,6 +391,7 @@ export default function Payment() {
               momoErr?.message ||
               "Không thể khởi tạo thanh toán MoMo",
           });
+          paymentPopup.close();
         }
       }
 
@@ -383,13 +400,26 @@ export default function Payment() {
 
         const payUrl = getCode?.data?.content?.paymentUrl;
 
-        notification.success({ message: t("payment.redirectingVnpay") });
+        if (!payUrl) {
+          notification.error({
+            message: t("payment.bookingFailed"),
+            description:
+              getCode?.data?.message || t("payment.unknownSystemError"),
+          });
+          paymentPopup.close();
+          return;
+        }
 
-        setTimeout(() => window.open(payUrl, "_blank"), 2000);
+        notification.success({ message: t("payment.redirectingVnpay") });
+        redirectPopup(payUrl, { ...paymentState, payUrl });
       }
     } catch (error) {
       console.error("Qúa trình bị gián đoạn.", error);
+      notification.error({ message: t("payment.bookingFailed") });
     } finally {
+      if (!popupRedirected && !paymentPopup.closed) {
+        paymentPopup.close();
+      }
       bookingFlowRef.current = false;
     }
   };
