@@ -252,7 +252,7 @@ export default function MembershipPage() {
   const userId = userInfo?.user_inf?.id || userInfo?.user_inf?._id;
   const role = userInfo?.user_inf?.role;
   const profileQuery = useAsync({
-    service: fetchFavoriteProfileAPI,
+    service: () => fetchFavoriteProfileAPI("customer"),
     queryKey: ["favorite-profile", userId || role],
     enabled: role === "customer",
     trackLoading: false,
@@ -265,7 +265,7 @@ export default function MembershipPage() {
   });
   const [pointsToRedeem, setPointsToRedeem] = useState(null);
   const redeemMutation = useAsyncMutation({
-    service: fetchRedeemPointsAPI,
+    service: (points) => fetchRedeemPointsAPI("customer", points),
     onSuccess: async (result) => {
       const pointsSpent = result?.pointsSpent;
       const remainingPoints = result?.remainingPoints;
