@@ -251,21 +251,22 @@ export default function MembershipPage() {
   const userInfo = useSelector((state) => state.userReducer.userInfor);
   const userId = userInfo?.user_inf?.id || userInfo?.user_inf?._id;
   const role = userInfo?.user_inf?.role;
+  const canAccessMembership = role === "customer" || role === "admin";
   const profileQuery = useAsync({
-    service: () => fetchFavoriteProfileAPI("customer"),
+    service: () => fetchFavoriteProfileAPI(role),
     queryKey: ["favorite-profile", userId || role],
-    enabled: role === "customer",
+    enabled: canAccessMembership,
     trackLoading: false,
   });
   const couponQuery = useAsync({
-    service: () => fetchCouponListAPI("customer"),
+    service: () => fetchCouponListAPI(role),
     queryKey: ["membership-coupon-list", userId || role],
-    enabled: role === "customer",
+    enabled: canAccessMembership,
     trackLoading: false,
   });
   const [pointsToRedeem, setPointsToRedeem] = useState(null);
   const redeemMutation = useAsyncMutation({
-    service: (points) => fetchRedeemPointsAPI("customer", points),
+    service: (points) => fetchRedeemPointsAPI(role, points),
     onSuccess: async (result) => {
       const pointsSpent = result?.pointsSpent;
       const remainingPoints = result?.remainingPoints;
@@ -320,16 +321,14 @@ export default function MembershipPage() {
     ? resolvedProfile[0] || null
     : resolvedProfile;
 
-  const isCustomer = role === "customer";
-
   return (
     <main className="container py-5">
       <Card title="Chương trình thành viên">
-        {!isCustomer ? (
+        {!canAccessMembership ? (
           <Alert
             type="warning"
             showIcon
-            message="Chương trình thành viên chỉ dành cho tài khoản khách hàng."
+            message="Chương trình thành viên chỉ dành cho tài khoản khách hàng và quản trị viên."
           />
         ) : loading ? (
           <div style={{ display: "flex", justifyContent: "center", padding: 48 }}>
