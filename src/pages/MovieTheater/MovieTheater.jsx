@@ -78,9 +78,9 @@ const parseCoordinates = (coordinates) => {
     let longitude;
 
     if (Array.isArray(value) && value.length >= 2) {
-      // Branch records store coordinates as [longitude, latitude].
-      longitude = Number(value[0]);
-      latitude = Number(value[1]);
+      // Branch records store coordinates as [latitude, longitude].
+      latitude = Number(value[0]);
+      longitude = Number(value[1]);
     } else if (value?.latitude != null && value?.longitude != null) {
       latitude = Number(value.latitude);
       longitude = Number(value.longitude);

@@ -143,35 +143,11 @@ export default function BranchesTable() {
       },
     },
     {
-      title: "Kinh độ (Lng)",
+      title: "Vĩ độ (Lat)",
       dataIndex: ["coordinates", 0],
       width: "14%",
       align: "center",
       valueType: "text", 
-      formItemProps: {
-        rules: [
-          { required: true, message: "Nhập Lng" },
-          {
-            validator: (_, value) => {
-              if (value === undefined || value === null || value === "") {
-                return Promise.reject(new Error("Nhập Lng"));
-              }
-              const regex = /^-?\d+([.,]\d+)?$/;
-              if (!regex.test(String(value).trim())) {
-                return Promise.reject(new Error("Kinh độ phải là định dạng số hợp lệ"));
-              }
-              return Promise.resolve();
-            },
-          },
-        ],
-      },
-    },
-    {
-      title: "Vĩ độ (Lat)",
-      dataIndex: ["coordinates", 1],
-      width: "14%",
-      align: "center",
-      valueType: "text",
       formItemProps: {
         rules: [
           { required: true, message: "Nhập Lat" },
@@ -183,6 +159,30 @@ export default function BranchesTable() {
               const regex = /^-?\d+([.,]\d+)?$/;
               if (!regex.test(String(value).trim())) {
                 return Promise.reject(new Error("Vĩ độ phải là định dạng số hợp lệ"));
+              }
+              return Promise.resolve();
+            },
+          },
+        ],
+      },
+    },
+    {
+      title: "Kinh độ (Lng)",
+      dataIndex: ["coordinates", 1],
+      width: "14%",
+      align: "center",
+      valueType: "text",
+      formItemProps: {
+        rules: [
+          { required: true, message: "Nhập Lng" },
+          {
+            validator: (_, value) => {
+              if (value === undefined || value === null || value === "") {
+                return Promise.reject(new Error("Nhập Lng"));
+              }
+              const regex = /^-?\d+([.,]\d+)?$/;
+              if (!regex.test(String(value).trim())) {
+                return Promise.reject(new Error("Kinh độ phải là định dạng số hợp lệ"));
               }
               return Promise.resolve();
             },
