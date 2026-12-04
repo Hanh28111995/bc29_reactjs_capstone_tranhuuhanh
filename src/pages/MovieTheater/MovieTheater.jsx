@@ -186,6 +186,10 @@ function MovieTheater() {
     cinemas,
     askOnMount: true,
     onSelect: ({ region, coords }) => {
+      console.info("[Cinemas near me] Location resolved", {
+        region: getRegionName(region),
+        userCoordinates: coords,
+      });
       setSelectedRegion(region || null);
       setManuallySelectedCinemaId(null);
       setUserCoordinates(coords || null);
@@ -203,26 +207,62 @@ function MovieTheater() {
   }, [decision, selectedCinema, locations, cinemas]);
 
   useEffect(() => {
-    if (!selectedRegion || !userCoordinates || !currentRegionCinemas.length) return;
+    if (!selectedRegion || !userCoordinates) {
+      console.info("[Cinemas near me] Skipped distance calculation", {
+        region: getRegionName(selectedRegion) || null,
+        userCoordinates,
+      });
+      return;
+    }
 
-    let closestCinema = null;
-    let closestDistance = Infinity;
-    currentRegionCinemas.forEach((cinema) => {
+    const candidates = currentRegionCinemas.map((cinema) => {
       const coordinates = parseCoordinates(cinema.coordinates);
-      if (!coordinates) return;
-      const distance = getDistance(
-        userCoordinates.latitude,
-        userCoordinates.longitude,
-        coordinates[0],
-        coordinates[1],
-      );
-      if (distance < closestDistance) {
-        closestCinema = cinema;
-        closestDistance = distance;
-      }
+      return {
+        cinema,
+        coordinates,
+        distanceKm: coordinates
+          ? getDistance(
+              userCoordinates.latitude,
+              userCoordinates.longitude,
+              coordinates[0],
+              coordinates[1],
+            )
+          : null,
+      };
     });
 
-    setSelectedCinema(closestCinema || currentRegionCinemas[0]);
+    const rankedCandidates = candidates
+      .filter((candidate) => candidate.distanceKm !== null)
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+    const selectedCandidate = rankedCandidates[0] || null;
+    const selectedByFallback = !selectedCandidate && currentRegionCinemas.length > 0;
+    const cinemaToSelect = selectedCandidate?.cinema || currentRegionCinemas[0] || null;
+
+    console.groupCollapsed("[Cinemas near me] Distance calculation");
+    console.info("User coordinates:", userCoordinates);
+    console.info("Selected region:", getRegionName(selectedRegion));
+    console.table(
+      candidates.map(({ cinema, coordinates, distanceKm }) => ({
+        cinema: cinema.branch,
+        address: cinema.address,
+        storedCoordinates: JSON.stringify(cinema.coordinates),
+        latitude: coordinates?.[0] ?? null,
+        longitude: coordinates?.[1] ?? null,
+        distanceKm,
+      })),
+    );
+    console.info("Selected cinema:", {
+      branch: cinemaToSelect?.branch || null,
+      distanceKm: selectedCandidate?.distanceKm ?? null,
+      reason: selectedByFallback
+        ? "No cinema has valid coordinates; selected first cinema in region"
+        : selectedCandidate
+          ? "Shortest calculated distance"
+          : "No cinemas in selected region",
+    });
+    console.groupEnd();
+
+    setSelectedCinema(cinemaToSelect);
   }, [selectedRegion, userCoordinates, currentRegionCinemas]);
 
   useEffect(() => {
