@@ -2,24 +2,29 @@ import React, { useState } from "react";
 import {
   Alert,
   Button,
-  Card,
-  Col,
   Empty,
   InputNumber,
   List,
   notification,
-  Row,
-  Space,
   Spin,
-  Statistic,
   Tabs,
   Tag,
   Typography,
 } from "antd";
+import {
+  CalendarOutlined,
+  ShoppingCartOutlined,
+  GiftOutlined,
+  EnvironmentOutlined,
+  HeartOutlined,
+  StarFilled,
+  CrownOutlined,
+} from "@ant-design/icons";
 import { useSelector } from "react-redux";
 import { useAsync, useAsyncMutation } from "hooks/useAsync";
 import { fetchFavoriteProfileAPI, fetchRedeemPointsAPI } from "services/customer";
 import { fetchCouponListAPI } from "services/coupon";
+import "./Membership.scss";
 
 const MEMBERSHIP_LEVELS = ["Bronze", "Silver", "Gold", "Platinum"];
 
@@ -50,7 +55,7 @@ function ProfileListTab({ items, emptyDescription, getTitle }) {
   );
 }
 
-function MembershipLevelTab({
+function MembershipDashboard({
   profile,
   pointsToRedeem,
   setPointsToRedeem,
@@ -63,73 +68,91 @@ function MembershipLevelTab({
     profile?.loyaltyPoints !== null &&
     profile?.loyaltyPoints !== undefined &&
     Number.isFinite(points);
+  const redeemValue = Number.isInteger(pointsToRedeem)
+    ? pointsToRedeem * 1000
+    : 0;
+  const canRedeem =
+    hasPoints &&
+    Number.isInteger(pointsToRedeem) &&
+    pointsToRedeem >= 1 &&
+    pointsToRedeem <= points;
 
   return (
-    <Space direction="vertical" size="large" style={{ width: "100%" }}>
-      <Row gutter={[16, 16]}>
-        <Col xs={24} md={12}>
-          <Card>
-            <Statistic
-              title="Cấp độ thành viên hiện tại"
-              value={membershipLevel || "—"}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} md={12}>
-          <Card>
-            <Statistic
-              title="Điểm tích lũy"
-              value={hasPoints ? points.toLocaleString("vi-VN") : "—"}
-              suffix="điểm"
-            />
-          </Card>
-        </Col>
-      </Row>
-
-      <Card title="Các cấp độ thành viên">
-        <Space size={[8, 12]} wrap>
+    <div className="membership-dashboard">
+      <section className="membership-panel membership-tier-panel">
+        <div className="membership-panel-heading">
+          <span className="membership-panel-icon">
+            <CrownOutlined />
+          </span>
+          <div>
+            <span className="membership-eyebrow">HẠNG THÀNH VIÊN</span>
+            <Typography.Title level={4}>Hành trình của bạn</Typography.Title>
+          </div>
+        </div>
+        <div className="membership-current-tier">
+          <span>Hạng hiện tại</span>
+          <strong>{membershipLevel || "Chưa xếp hạng"}</strong>
+        </div>
+        <div className="membership-tier-list">
           {MEMBERSHIP_LEVELS.map((level) => (
             <Tag
-              color={level === membershipLevel ? "gold" : "default"}
+              className={level === membershipLevel ? "is-current" : ""}
               key={level}
             >
               {level}
             </Tag>
           ))}
-        </Space>
-      </Card>
+        </div>
+        <Typography.Text className="membership-tier-note">
+          Các hạng thành viên: Bronze, Silver, Gold và Platinum.
+        </Typography.Text>
+      </section>
 
-      <Card title="Đổi điểm lấy coupon">
-        <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-          <Typography.Text>
-            1 điểm = 1.000 VND coupon. Coupon dùng một lần và có hạn 30 ngày.
-          </Typography.Text>
-          <Space wrap>
-            <InputNumber
-              min={1}
-              max={hasPoints ? points : undefined}
-              precision={0}
-              placeholder="Số điểm muốn đổi"
-              value={pointsToRedeem}
-              onChange={setPointsToRedeem}
-              disabled={!hasPoints || points < 1 || redeeming}
-            />
-            <Button
-              type="primary"
-              loading={redeeming}
-              disabled={
-                !Number.isInteger(pointsToRedeem) ||
-                pointsToRedeem < 1 ||
-                pointsToRedeem > points
-              }
-              onClick={onRedeem}
-            >
-              Đổi điểm
-            </Button>
-          </Space>
-        </Space>
-      </Card>
-    </Space>
+      <section className="membership-panel membership-redeem-panel">
+        <div className="membership-panel-heading">
+          <span className="membership-panel-icon redeem-icon">
+            <GiftOutlined />
+          </span>
+          <div>
+            <span className="membership-eyebrow">ĐỔI ĐIỂM</span>
+            <Typography.Title level={4}>Nhận coupon ưu đãi</Typography.Title>
+          </div>
+        </div>
+        <Typography.Paragraph>
+          1 điểm tương đương 1.000 VND coupon. Coupon sử dụng một lần và có hiệu
+          lực trong 30 ngày.
+        </Typography.Paragraph>
+        <div className="membership-redeem-controls">
+          <InputNumber
+            min={1}
+            max={hasPoints ? points : undefined}
+            precision={0}
+            size="large"
+            placeholder="Nhập số điểm muốn đổi"
+            value={pointsToRedeem}
+            onChange={setPointsToRedeem}
+            disabled={!hasPoints || points < 1 || redeeming}
+          />
+          <Button
+            type="primary"
+            size="large"
+            loading={redeeming}
+            disabled={!canRedeem}
+            onClick={onRedeem}
+          >
+            <GiftOutlined /> Đổi điểm
+          </Button>
+        </div>
+        <div className="membership-redeem-summary">
+          <span>Giá trị coupon ước tính</span>
+          <strong>
+            {Number.isInteger(pointsToRedeem) && pointsToRedeem > 0
+              ? `${redeemValue.toLocaleString("vi-VN")} VND`
+              : "Chọn số điểm"}
+          </strong>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -168,26 +191,21 @@ function Membership({
   );
   const items = [
     {
-      key: "level",
-      label: "Cấp độ thành viên",
-      children: (
-        <MembershipLevelTab
-          profile={profile}
-          pointsToRedeem={pointsToRedeem}
-          setPointsToRedeem={setPointsToRedeem}
-          onRedeem={onRedeem}
-          redeeming={redeeming}
-        />
-      ),
-    },
-    {
       key: "events",
-      label: "Sự kiện riêng tư",
+      label: (
+        <>
+          <CalendarOutlined /> Sự kiện
+        </>
+      ),
       children: <Empty description="Chưa có sự kiện riêng tư dành cho thành viên." />,
     },
     {
       key: "cinemas",
-      label: "Rạp yêu thích",
+      label: (
+        <>
+          <EnvironmentOutlined /> Rạp yêu thích
+        </>
+      ),
       children: (
         <ProfileListTab
           items={profile?.favoriteCinemas}
@@ -201,7 +219,11 @@ function Membership({
     },
     {
       key: "movies",
-      label: "Phim yêu thích",
+      label: (
+        <>
+          <HeartOutlined /> Phim yêu thích
+        </>
+      ),
       children: (
         <ProfileListTab
           items={profile?.favoriteMovies}
@@ -214,12 +236,20 @@ function Membership({
     },
     {
       key: "coupons",
-      label: "Mã giảm giá",
+      label: (
+        <>
+          <GiftOutlined /> Ưu đãi của tôi
+        </>
+      ),
       children: couponTabContent,
     },
     {
       key: "cart",
-      label: "Giỏ hàng",
+      label: (
+        <>
+          <ShoppingCartOutlined /> Giỏ hàng
+        </>
+      ),
       children: (
         <ProfileListTab
           items={profile?.cart}
@@ -244,7 +274,55 @@ function Membership({
     },
   ];
 
-  return <Tabs defaultActiveKey="level" items={items} />;
+  const points = Number(profile?.loyaltyPoints);
+  const hasPoints =
+    profile?.loyaltyPoints !== null &&
+    profile?.loyaltyPoints !== undefined &&
+    Number.isFinite(points);
+
+  return (
+    <div className="membership-content">
+      <div className="membership-banner">
+        <div className="membership-banner-copy">
+          <span className="membership-eyebrow">LOTTE CINEMA · MEMBERSHIP</span>
+          <Typography.Title level={2}>Đặc quyền dành riêng cho bạn</Typography.Title>
+          <Typography.Paragraph>
+            Tích điểm sau mỗi lần xem phim và đổi điểm lấy ưu đãi cho lần hẹn
+            tiếp theo.
+          </Typography.Paragraph>
+        </div>
+        <div className="membership-points">
+          <span className="membership-points-icon">
+            <StarFilled />
+          </span>
+          <span className="membership-points-label">Điểm tích lũy</span>
+          <strong>{hasPoints ? points.toLocaleString("vi-VN") : "—"}</strong>
+          <span>điểm</span>
+        </div>
+      </div>
+
+      <MembershipDashboard
+        profile={profile}
+        pointsToRedeem={pointsToRedeem}
+        setPointsToRedeem={setPointsToRedeem}
+        onRedeem={onRedeem}
+        redeeming={redeeming}
+      />
+
+      <section className="membership-activity">
+        <div className="membership-section-heading">
+          <div>
+            <span className="membership-eyebrow">TÀI KHOẢN CỦA BẠN</span>
+            <Typography.Title level={3}>Khám phá thành viên</Typography.Title>
+          </div>
+          <Typography.Text>
+            Theo dõi ưu đãi và những lựa chọn yêu thích
+          </Typography.Text>
+        </div>
+        <Tabs className="membership-tabs" defaultActiveKey="coupons" items={items} />
+      </section>
+    </div>
+  );
 }
 
 export default function MembershipPage() {
@@ -322,20 +400,29 @@ export default function MembershipPage() {
     : resolvedProfile;
 
   return (
-    <main className="container py-5">
-      <Card title="Chương trình thành viên">
+    <main className="membership-page">
+      <div className="membership-shell">
+        <header className="membership-page-heading">
+          <span className="membership-eyebrow">LOYALTY PROGRAM</span>
+          <Typography.Title level={1}>Thành viên Lotte Cinema</Typography.Title>
+          <Typography.Paragraph>
+            Mỗi khoảnh khắc tại rạp đều có thể trở thành một ưu đãi dành cho bạn.
+          </Typography.Paragraph>
+        </header>
         {!canAccessMembership ? (
           <Alert
+            className="membership-state"
             type="warning"
             showIcon
             message="Chương trình thành viên chỉ dành cho tài khoản khách hàng và quản trị viên."
           />
         ) : loading ? (
-          <div style={{ display: "flex", justifyContent: "center", padding: 48 }}>
+          <div className="membership-state membership-loading">
             <Spin size="large" />
           </div>
         ) : isError ? (
           <Alert
+            className="membership-state"
             type="error"
             showIcon
             message="Không thể tải hồ sơ thành viên"
@@ -355,7 +442,7 @@ export default function MembershipPage() {
             setPointsToRedeem={setPointsToRedeem}
           />
         )}
-      </Card>
+      </div>
     </main>
   );
 }
