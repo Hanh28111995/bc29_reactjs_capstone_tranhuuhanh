@@ -7,10 +7,24 @@ const fetchShowtimesCusAPI = (role, id) => {
   });
 };
 
+const fetchFavoriteProfileAPI = (role) => {
+  return request({
+    url: `/${role}/favorite/profile`,
+    method: "GET",
+  });
+};
+
+const fetchRedeemPointsAPI = (role, points) => {
+  return request({
+    url: `/${role}/favorite/redeem`,
+    method: "POST",
+    data: { points },
+  });
+};
 
 const searchCustomerAPI = (role, keyword) => {
   return request({
-    url: `/admin/user/search`,
+    url: `/${role}/user/search`,
     method: "GET",
     params: { keyword },
   });
@@ -18,5 +32,7 @@ const searchCustomerAPI = (role, keyword) => {
 
 export {
   fetchShowtimesCusAPI,
+  fetchFavoriteProfileAPI,
+  fetchRedeemPointsAPI,
   searchCustomerAPI,
 };

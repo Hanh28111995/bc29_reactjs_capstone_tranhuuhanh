@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Badge } from "antd";
+import { useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 import {
   FileTextOutlined,
   ShopOutlined,
@@ -8,11 +10,21 @@ import {
   CustomerServiceOutlined,
   ArrowUpOutlined,
 } from "@ant-design/icons";
+import { useAuth } from "contexts/auth.context";
 import "./index.scss";
 
 export default function RightSidebar({ cartCount = 0 }) {
   const [isScrolling, setIsScrolling] = useState(false);
   const [isAtTop, setIsAtTop] = useState(true);
+  const userInfor = useSelector((state) => state.userReducer.userInfor);
+  const { openLogin } = useAuth();
+
+  const handleSidebarItemClick = (event) => {
+    if (!userInfor) {
+      event.preventDefault();
+      openLogin();
+    }
+  };
 
   // Lắng nghe sự kiện scroll và dùng debounce để xác định khi nào kết thúc scroll
   useEffect(() => {
@@ -53,44 +65,44 @@ export default function RightSidebar({ cartCount = 0 }) {
       <ul>
         {/* Đặt vé nhanh */}
         <li>
-          <a href="#" onClick={(e) => e.preventDefault()} title="Đặt vé nhanh">
+          <Link to="/movie-search" onClick={handleSidebarItemClick} title="Đặt vé nhanh">
             <FileTextOutlined className="sidebar-icon" />
             <span>Đặt vé nhanh</span>
-          </a>
+          </Link>
         </li>
 
         {/* Canteen */}
         <li className="canteen-cart-wrap" id="topCanteenCartLi">
-          <a href="#" onClick={(e) => e.preventDefault()} title="Canteen">
+          <Link to="/cart" onClick={handleSidebarItemClick} title="Canteen">
             <Badge count={cartCount} offset={[6, 0]}>
               <ShopOutlined className="sidebar-icon" />
             </Badge>
             <span className="quick-cart-label">Canteen</span>
-          </a>
+          </Link>
         </li>
 
         {/* Nơi đặt vé */}
         <li>
-          <a href="#" onClick={(e) => e.preventDefault()} title="Nơi đặt vé">
+          <Link to="/movie-theater" onClick={handleSidebarItemClick} title="Nơi đặt vé">
             <EnvironmentOutlined className="sidebar-icon" />
             <span>Nơi đặt vé</span>
-          </a>
+          </Link>
         </li>
 
         {/* Membership */}
         <li>
-          <a href="#" onClick={(e) => e.preventDefault()} title="Membership">
+          <Link to="/membership" onClick={handleSidebarItemClick} title="Membership">
             <TrophyOutlined className="sidebar-icon" />
             <span>Membership</span>
-          </a>
+          </Link>
         </li>
 
         {/* Trung tâm khách hàng */}
         <li>
-          <a href="#" onClick={(e) => e.preventDefault()} title="Trung tâm khách hàng">
+          <Link to="/contact" onClick={handleSidebarItemClick} title="Trung tâm khách hàng">
             <CustomerServiceOutlined className="sidebar-icon" />
             <span>Trung tâm KH</span>
-          </a>
+          </Link>
         </li>
       </ul>
 

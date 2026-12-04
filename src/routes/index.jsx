@@ -24,6 +24,9 @@ const PromotionDetail = lazy(() => import("modules/detail/promotionDetail"));
 const Shop = lazy(() => import("pages/shop/shop"));
 const ShopDetail = lazy(() => import("modules/detail/shopDetail"));
 const HistoryTicket = lazy(() => import("pages/history/HistoryTicket"));
+const Cart = lazy(() => import("pages/cart/Cart"));
+const Membership = lazy(() => import("pages/membership/Membership"));
+const Contact = lazy(() => import("pages/contact/Contact"));
 
 // --- Auth Pages ---
 const Login = lazy(() => import("pages/login/Login"));
@@ -158,6 +161,18 @@ export default function Router() {
             {
               path: "/ticket-history",
               element: <HistoryTicket />,
+            },
+            {
+              path: "/cart",
+              element: <Cart />,
+            },
+            {
+              path: "/membership",
+              element: <Membership />,
+            },
+            {
+              path: "/contact",
+              element: <Contact />,
             },
           ],
         },
