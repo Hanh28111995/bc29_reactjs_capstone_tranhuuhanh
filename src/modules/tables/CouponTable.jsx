@@ -7,12 +7,10 @@ import {
   EditOutlined,
   DeleteOutlined,
   PlusOutlined,
-  ReloadOutlined,
 } from '@ant-design/icons';
 import {
   fetchAllCouponsAPI,
   fetchDeleteCouponAPI,
-  fetchReactivateCouponAPI,
 } from 'services/coupon';
 import './index.scss';
 
@@ -43,44 +41,60 @@ function CouponTable() {
     onError: () => notification.error({ message: 'Lỗi', description: 'Không thể xóa mã giảm giá.' }),
   });
 
-  const { mutateAsync: reactivateCoupon, isPending: isReactivating } = useAsyncMutation({
-    service: (id) => fetchReactivateCouponAPI(id),
-    invalidateQueries: [['coupons-list']],
-    onSuccess: () => notification.success({ message: 'Thành công', description: 'Đã tái kích hoạt mã!' }),
-    onError: () => notification.error({ message: 'Lỗi', description: 'Không thể tái kích hoạt.' }),
-  });
-
   const columns = [
     {
       title: 'Mã',
       dataIndex: 'code',
       key: 'code',
-      width: '14%',
+      width: 140,
       render: (text) => <Tag color="volcano">{text}</Tag>,
     },
     {
       title: 'Loại',
-      dataIndex: 'type',
-      key: 'type',
-      width: '10%',
-      render: (val) => <Tag color={val === 'redeem' ? 'blue' : 'default'}>{val}</Tag>,
+      dataIndex: 'discountType',
+      key: 'discountType',
+      width: 130,
+      render: (value) => (
+        <Tag color={value === 'percentage' ? 'blue' : 'purple'}>
+          {value === 'percentage' ? 'Phần trăm' : 'Cố định'}
+        </Tag>
+      ),
     },
     {
       title: 'Giảm giá',
-      key: 'discount',
-      width: '16%',
-      render: (_, record) => `${record.discountPercent}% (tối đa ${(record.maxDiscount || 0).toLocaleString()}đ)`,
+      dataIndex: 'discountValue',
+      key: 'discountValue',
+      width: 130,
+      render: (value, record) => (
+        record.discountType === 'percentage'
+          ? `${value}%`
+          : `${Number(value || 0).toLocaleString('vi-VN')}đ`
+      ),
+    },
+    {
+      title: 'Giảm tối đa',
+      dataIndex: 'maxDiscount',
+      key: 'maxDiscount',
+      width: 140,
+      render: (value) => `${Number(value || 0).toLocaleString('vi-VN')}đ`,
+    },
+    {
+      title: 'Đơn tối thiểu',
+      dataIndex: 'minSubtotal',
+      key: 'minSubtotal',
+      width: 140,
+      render: (value) => `${Number(value || 0).toLocaleString('vi-VN')}đ`,
     },
     {
       title: 'Lượt dùng',
       key: 'usage',
-      width: '12%',
-      render: (_, record) => `${record.usedCount || 0} / ${record.maxUsage}`,
+      width: 110,
+      render: (_, record) => `${record.usedCount || 0} / ${record.totalQuantity}`,
     },
     {
       title: 'Thời gian',
       key: 'duration',
-      width: '22%',
+      width: 220,
       render: (_, record) => (
         <span>
           {record.startDate ? formatDate3(record.startDate) : '---'} đến {record.endDate ? formatDate3(record.endDate) : '---'}
@@ -88,17 +102,9 @@ function CouponTable() {
       ),
     },
     {
-      title: 'Trạng thái',
-      dataIndex: 'active',
-      key: 'active',
-      width: '10%',
-      align: 'center',
-      render: (val) => <Tag color={val ? 'success' : 'error'}>{val ? 'Hoạt động' : 'Tắt'}</Tag>,
-    },
-    {
       title: 'Hành động',
       key: 'action',
-      width: '16%',
+      width: 100,
       render: (_, record) => (
         <Space>
           <Button
@@ -106,14 +112,6 @@ function CouponTable() {
             icon={<EditOutlined style={{ color: '#1677ff' }} />}
             onClick={() => navigate(`/admin/coupon-management/update/${record._id}`)}
           />
-          {!record.active && (
-            <Button
-              type="text"
-              icon={<ReloadOutlined style={{ color: '#52c41a' }} />}
-              disabled={isReactivating}
-              onClick={() => reactivateCoupon(record._id)}
-            />
-          )}
           <Popconfirm title="Bạn có chắc muốn xóa mã này?" onConfirm={() => deleteCoupon(record._id)}>
             <Button type="text" danger icon={<DeleteOutlined />} disabled={isDeleting} />
           </Popconfirm>
@@ -141,9 +139,9 @@ function CouponTable() {
         rowKey="_id"
         columns={columns}
         dataSource={Array.isArray(couponList) ? couponList : []}
-        loading={isLoading || isDeleting || isReactivating}
+        loading={isLoading || isDeleting}
         bordered
-        scroll={{ x: '100%' }}
+        scroll={{ x: 1010 }}
         pagination={false}
       />
     </div>
