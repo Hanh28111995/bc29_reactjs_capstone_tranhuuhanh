@@ -74,12 +74,35 @@ const getCinemasInRegion = (region, cinemas) => {
 const parseCoordinates = (coordinates) => {
   try {
     const value = typeof coordinates === "string" ? JSON.parse(coordinates) : coordinates;
-    if (Array.isArray(value) && value.length >= 2) return value.map(Number);
-    if (value?.latitude != null && value?.longitude != null) return [Number(value.latitude), Number(value.longitude)];
+    let latitude;
+    let longitude;
+
+    if (Array.isArray(value) && value.length >= 2) {
+      // Branch records store coordinates as [longitude, latitude].
+      longitude = Number(value[0]);
+      latitude = Number(value[1]);
+    } else if (value?.latitude != null && value?.longitude != null) {
+      latitude = Number(value.latitude);
+      longitude = Number(value.longitude);
+    } else {
+      return null;
+    }
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      return null;
+    }
+
+    return [latitude, longitude];
   } catch {
     return null;
   }
-  return null;
 };
 
 const normalizeDateForApi = (date) => {
