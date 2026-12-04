@@ -16,6 +16,9 @@ const reverseGeocode = async ({ latitude, longitude }) => {
   const res = await fetch(
     `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`,
   );
+  if (!res.ok) {
+    throw new Error(`Reverse geocoding failed with HTTP ${res.status}`);
+  }
   return res.json();
 };
 
@@ -26,24 +29,37 @@ const normalizeCityName = (city) => {
   return city;
 };
 
+const normalizeRegionKey = (value) => {
+  const normalized = String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+  if (/^(thanhpho)?(hochiminh(city)?|tphcm|hcm|saigon)$/.test(normalized)) {
+    return "hochiminh";
+  }
+  if (/^(thanhpho)?hanoi(city)?$/.test(normalized)) {
+    return "hanoi";
+  }
+
+  return normalized
+    .replace(/^(thanhpho|tp)/, "")
+    .replace(/(city|province)$/, "");
+};
+
 const stripDistrictPrefix = (s) => String(s || "").replace("Quận", "").trim();
 
 const findRegion = (locations, city) => {
   if (!Array.isArray(locations) || locations.length === 0) return null;
-  const normalizedCity = normalizeCityName(city);
-  const exact = locations.find((loc) => loc?.vungMien === normalizedCity);
-  if (exact) return exact;
-  return (
-    locations.find((loc) => {
-      const v = String(loc?.vungMien || "");
-      const v2 = v.replace("TP.", "").trim();
-      return (
-        normalizedCity.includes(v2) ||
-        v.includes(normalizedCity) ||
-        normalizedCity.includes(v)
-      );
-    }) || null
-  );
+  const cityKey = normalizeRegionKey(normalizeCityName(city));
+  if (!cityKey) return null;
+
+  return locations.find((loc) =>
+    [loc?.vungMien, loc?.name, loc?.location, loc?.city]
+      .some((name) => normalizeRegionKey(name) === cityKey),
+  ) || null;
 };
 
 const findDistrict = ({ region, addressDistrict, cinemas, coords, city }) => {
@@ -120,7 +136,9 @@ export const useGeoLocationSelect = ({
   const locate = useCallback(async () => {
     if (!navigator.geolocation) {
       setDecision("denied");
-      throw new Error("Trình duyệt không hỗ trợ định vị");
+      const error = new Error("Trình duyệt không hỗ trợ định vị");
+      console.error("[Cinemas near me] Failed during browser geolocation", error);
+      throw error;
     }
 
     // Dùng cache nếu còn hạn
@@ -132,14 +150,17 @@ export const useGeoLocationSelect = ({
     }
 
     setIsLocating(true);
+    let stage = "browser geolocation";
     try {
       const coords = await new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(
           (pos) => resolve(pos.coords),
-          (err) => reject(err),
+          (err) => reject(new Error(`Geolocation error ${err.code}: ${err.message}`)),
         );
       });
+      console.info("[Cinemas near me] Browser location received", coords);
 
+      stage = "reverse geocoding";
       const data = await reverseGeocode({
         latitude: coords.latitude,
         longitude: coords.longitude,
@@ -152,6 +173,14 @@ export const useGeoLocationSelect = ({
         addr.district || addr.city_district || addr.suburb || addr.county || "";
 
       const region = findRegion(locations, city);
+      console.info("[Cinemas near me] Reverse geocoding result", {
+        city: cityRaw,
+        normalizedCity: city,
+        district,
+        matchedRegion: region?.vungMien || region?.name || null,
+        availableRegions: locations.map((loc) => loc?.vungMien || loc?.name || loc?.location || loc?.city),
+      });
+
       if (region) {
         let cinemasList = cinemas;
         if (
@@ -190,8 +219,15 @@ export const useGeoLocationSelect = ({
         return { region, district: selectedDistrict, coords };
       }
 
+      console.warn("[Cinemas near me] Could not match location to a cinema region", {
+        city: cityRaw,
+      });
       setDecision("denied");
       return null;
+    } catch (error) {
+      setDecision("denied");
+      console.error(`[Cinemas near me] Failed during ${stage}`, error);
+      throw error;
     } finally {
       setIsLocating(false);
     }

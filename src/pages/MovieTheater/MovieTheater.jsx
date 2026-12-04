@@ -207,13 +207,7 @@ function MovieTheater() {
   }, [decision, selectedCinema, locations, cinemas]);
 
   useEffect(() => {
-    if (!selectedRegion || !userCoordinates) {
-      console.info("[Cinemas near me] Skipped distance calculation", {
-        region: getRegionName(selectedRegion) || null,
-        userCoordinates,
-      });
-      return;
-    }
+    if (!selectedRegion || !userCoordinates) return;
 
     const candidates = currentRegionCinemas.map((cinema) => {
       const coordinates = parseCoordinates(cinema.coordinates);
