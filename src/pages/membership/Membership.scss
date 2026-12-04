@@ -250,8 +250,15 @@
 
       .ant-btn {
         border-radius: 0.8rem;
+        color: #fff;
         background: #8e2431;
         box-shadow: none;
+
+        &:hover,
+        &:focus {
+          color: #fff;
+          background: #a52a38;
+        }
       }
     }
   }

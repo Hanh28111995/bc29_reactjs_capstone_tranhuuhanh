@@ -390,6 +390,7 @@ export default function MembershipPage() {
     : resolvedCouponList?.coupons ?? resolvedCouponList?.data ?? [];
 
   const resolvedProfile =
+    response?.profiles ??
     response?.profile ??
     response?.favoriteUser ??
     response?.favorite_user ??
